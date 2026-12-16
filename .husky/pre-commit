@@ -1,0 +1,4 @@
+npm run format
+# Biome corrige les fichiers sur le disque sans les ré-indexer : on remet dans l'index
+# la version corrigée des fichiers déjà indexés.
+git update-index --again

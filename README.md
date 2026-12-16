@@ -1,56 +1,71 @@
-# Welcome to your Expo app 👋
+# Wakey Wakey
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App de réveils entre amis : dans un groupe, chacun règle sa propre heure de réveil, et un membre différent choisit chaque jour le son et le message qui réveilleront tout le monde.
 
-## Get started
+L'app est développée en React Native avec Expo (SDK 58), avec un backend Supabase. Android d'abord, distribuée en APK ; iOS viendra plus tard.
 
-1. Install dependencies
+## Prérequis
 
-   ```bash
-   npm install
-   ```
+- Node.js 22, 24 ou 26
+- JDK 17 et le SDK Android : voir [docs/SETUP_ANDROID.md](./docs/SETUP_ANDROID.md) (Windows, sans Android Studio)
+- Un téléphone Android en débogage USB (`adb devices` doit le lister)
+- Docker, pour le Supabase local
 
-2. Start the app
+L'app n'utilise pas Expo Go : le réveil repose sur du code natif, il faut un development build.
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Configuration
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Remplir `.env` :
 
-### Other setup steps
+| Variable                               | Où la trouver                               |
+| -------------------------------------- | ------------------------------------------- |
+| `EXPO_PUBLIC_SUPABASE_URL`             | Dashboard Supabase → Project Settings → API |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Même page, clé publishable                  |
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Ne jamais mettre de clé secrète dans une variable `EXPO_PUBLIC_` : ces valeurs sont intégrées dans l'app. Pour les builds EAS, les mêmes variables sont définies côté EAS (`npx eas-cli env:list`).
 
-## Learn more
+## Lancer l'app sur Android
 
-To learn more about developing your project with Expo, look at the following resources:
+1. Installer le development build sur le téléphone branché (à refaire à chaque changement natif : nouvelle lib native, config plugin, permissions) :
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+   ```bash
+   npm run android
+   ```
 
-## Join the community
+   Le dossier `android/` est généré et ignoré par Git. Après l'ajout d'un config plugin, le régénérer avec `npx expo prebuild --clean --platform android`.
 
-Join our community of developers creating universal apps.
+2. Les fois suivantes, lancer seulement le serveur de développement, puis ouvrir l'app sur le téléphone :
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+   ```bash
+   npm start
+   ```
+
+Sans câble, le build peut aussi se faire dans le cloud : `npx eas-cli build --profile development --platform android`, puis installer l'APK via le lien ou le QR code fourni.
+
+## Supabase en local
+
+```bash
+npx supabase start    # Postgres, Auth, Storage et Studio dans Docker
+npx supabase status   # URL locales, clés et Studio
+npx supabase stop
+```
+
+Depuis le téléphone, `127.0.0.1` désigne le téléphone lui-même : pour viser le Supabase local, mettre l'IP du PC sur le réseau dans `EXPO_PUBLIC_SUPABASE_URL` (par exemple `http://192.168.1.20:54321`).
+
+## Scripts
+
+| Commande             | Rôle                                       |
+| -------------------- | ------------------------------------------ |
+| `npm start`          | Serveur de développement                   |
+| `npm run android`    | Build et installation du development build |
+| `npm test`           | Tests Jest                                 |
+| `npm run lint`       | Vérification Biome                         |
+| `npm run format`     | Formatage Biome des fichiers indexés       |
+| `npm run format:all` | Formatage Biome de tout le projet          |
+
+Les hooks Git (Husky) lancent Biome avant chaque commit, `tsc` et les tests avant chaque push. La CI GitHub Actions refait les mêmes vérifications.
