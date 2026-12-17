@@ -87,7 +87,39 @@ android sdk list --all
 
 > Le CLI propose `android init` : ça installe une compétence pour les agents IA, inutile pour builder.
 
-## 5. Brancher le téléphone
+## 5. Autoriser les chemins longs (compilation C++)
+
+Certaines bibliothèques (par exemple `react-native-worklets`) compilent du C++. Leurs fichiers intermédiaires recopient le chemin complet du repo et dépassent facilement 260 caractères, la limite historique de Windows. Le build échoue alors avec :
+
+```
+ninja: error: mkdir(CMakeFiles/worklets.dir/C_/Users/.../SharedItems/Serializable): No such file or directory
+```
+
+Deux réglages sont nécessaires, une seule fois par machine.
+
+**1. Activer les chemins longs dans Windows** (PowerShell **administrateur**) :
+
+```powershell
+New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force
+```
+
+**2. Remplacer Ninja par une version récente.** La CMake 3.22.1 du SDK (celle qu'utilise Gradle) embarque Ninja 1.10.2, qui ne gère pas les chemins longs. Le support arrive avec Ninja 1.12.
+
+Installer CMake s'il n'est pas encore là (Gradle le télécharge sinon au premier build) :
+
+```powershell
+android sdk install cmake/3.22.1
+```
+
+Télécharger `ninja-win.zip` depuis la dernière release de [github.com/ninja-build/ninja/releases](https://github.com/ninja-build/ninja/releases), puis remplacer l'exécutable du SDK :
+
+1. Se rendre dans `C:\Android\sdk\cmake\3.22.1\bin\`.
+2. Ouvrir `ninja-win.zip` puis remplacer le `ninja.exe` présent dans `cmake` par le nouveau du zip.
+3. Dans un terminal fraichement ouvert, écrire la commande `ninja --version`, sa version doit être `1.12` ou plus.
+
+> Si CMake est réinstallé, ou si Gradle passe à une autre version de CMake, refaire ce remplacement dans le dossier `bin` correspondant.
+
+## 6. Brancher le téléphone
 
 1. Sur le téléphone : **Paramètres → À propos → appuyer 7 fois sur « Numéro de build »** pour activer les options développeur.
 2. Dans les options développeur, activer **Débogage USB**.
@@ -100,7 +132,7 @@ adb devices
 
 Le téléphone doit apparaître avec le statut `device` (et pas `unauthorized`).
 
-## 6. Lancer l'app
+## 7. Lancer l'app
 
 Depuis la racine du repo :
 
@@ -118,5 +150,7 @@ Le premier build est long : Gradle télécharge ses dépendances, et parfois des
 | `ANDROID_HOME` non défini ou SDK introuvable                    | Rouvrir le terminal après l'étape 3. Vérifier avec `echo $env:ANDROID_HOME` et `android info`.   |
 | Gradle réclame une plateforme, des build-tools ou un NDK précis | L'installer avec `android sdk install <nom>` en reprenant le nom indiqué dans l'erreur.          |
 | `adb devices` affiche `unauthorized`                            | Débrancher, révoquer les autorisations USB dans les options développeur, rebrancher et accepter. |
-| Erreur de chemin trop long pendant le build                     | Placer le repo à un chemin court, par exemple `C:\dev\wakeup`.                                   |
+| `ninja: error: mkdir(...): No such file or directory`           | Chemin trop long : suivre l'étape 5, supprimer `node_modules\<lib>\android\.cxx` et relancer.    |
+| Autre erreur de chemin trop long pendant le build               | Placer le repo à un chemin court, par exemple `C:\dev\wakeup`.                                   |
+| `No Android connected device found` / `emulator ENOENT`         | Aucun téléphone vu par `adb` (pas d'émulateur installé) : réactiver le Débogage USB (étape 6).   |
 | Mauvaise version de Java                                        | `java -version` doit afficher 17. Vérifier `JAVA_HOME`.                                          |
